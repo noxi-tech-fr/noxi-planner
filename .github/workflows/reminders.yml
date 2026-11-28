@@ -1,0 +1,23 @@
+# Déclenche l'envoi des rappels toutes les 15 minutes.
+# Secrets à créer dans GitHub > Settings > Secrets and variables > Actions :
+#   APP_URL     ex. https://noxi-planner.vercel.app
+#   CRON_SECRET la même valeur que sur Vercel
+name: Rappels Instagram
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Appeler /api/reminders
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ]; then echo "Secret APP_URL absent, rien à faire"; exit 0; fi
+          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/reminders"

@@ -1,0 +1,98 @@
+# Noxi Planner
+
+Petite appli web installable (PWA) pour planifier mes publications Instagram **@noxi.tech_** : calendrier éditorial, banque d'idées, fiche par post (pilier, format, accroche, slides ou plans de réel, légende, hashtags), aide IA pour rédiger, et **rappels en notification sur le téléphone**.
+
+Stack : React + Vite, Supabase (base de données + connexion), fonctions Vercel, Web Push (VAPID), API Claude, GitHub Actions pour déclencher les rappels.
+
+## Ce que fait l'appli
+
+- **Cette semaine** : objectif de posts par semaine (2 par défaut), posts à venir, posts en retard, équilibre entre les 3 piliers (Projets, Études, Coulisses).
+- **Calendrier** : vue du mois, un point coloré par post et par pilier, ajout d'un post sur un jour précis.
+- **Idées** : note rapide d'une idée, filtre par pilier, 9 idées de départ en un clic.
+- **Fiche post** :
+  - carrousel : slides à réordonner ;
+  - réel : plans à filmer sans face caméra (captures d'écran, mains, setup) avec durée totale ;
+  - compteurs Instagram (2 200 caractères, 30 hashtags) ;
+  - bouton « Copier légende + hashtags » ;
+  - bouton « Marquer comme publié ».
+- **IA** : « Préparer le carrousel / réel avec l'IA » remplit l'accroche, les slides ou les plans, la légende et les hashtags. Deux boutons plus légers : « Améliorer la légende » et « Proposer des hashtags ».
+- **Rappels** : une notification « à préparer » (24 h avant par défaut, seulement si le post n'est pas « Prêt ») et une notification « c'est l'heure » (30 min avant). Les délais se règlent dans Réglages. Toucher la notification ouvre la fiche du post.
+
+Sans configuration Supabase, l'appli démarre en **mode démo** (données dans le navigateur, pas d'IA ni de rappels). Pratique pour tester l'interface : `npm install && npm run dev`.
+
+## Mise en route (environ 20 minutes)
+
+### 1. Supabase
+
+1. Crée un projet sur [supabase.com](https://supabase.com) (région Paris ou Francfort).
+2. **SQL Editor** > New query : colle le contenu de [`supabase/schema.sql`](supabase/schema.sql), puis Run.
+3. **Authentication > Users > Add user** : crée ton compte (e-mail + mot de passe, coche « Auto confirm »).
+4. **Authentication > Sign In / Providers** : désactive « Allow new users to sign up », pour que personne d'autre ne puisse créer de compte.
+5. **Project Settings > API** : note l'URL du projet, la clé `anon` et la clé `service_role` (secrète).
+
+### 2. Clés pour les notifications (VAPID)
+
+```bash
+npm install
+npm run vapid
+```
+
+Note la clé publique et la clé privée.
+
+### 3. Clé API Claude
+
+Sur [console.anthropic.com](https://console.anthropic.com), crée une clé API. Chaque génération coûte une fraction de centime avec le modèle par défaut (`claude-haiku-5-5`).
+
+### 4. Vercel
+
+1. Importe ce repo dans Vercel (Framework : Vite, rien d'autre à changer).
+2. **Settings > Environment Variables**, ajoute toutes les variables de [`.env.example`](.env.example) :
+
+| Variable | Valeur |
+| --- | --- |
+| `VITE_SUPABASE_URL` et `SUPABASE_URL` | URL du projet Supabase |
+| `VITE_SUPABASE_ANON_KEY` | clé `anon` |
+| `SUPABASE_SERVICE_ROLE_KEY` | clé `service_role` |
+| `VITE_VAPID_PUBLIC_KEY` et `VAPID_PUBLIC_KEY` | clé VAPID publique |
+| `VAPID_PRIVATE_KEY` | clé VAPID privée |
+| `VAPID_SUBJECT` | `mailto:` + ton adresse |
+| `ANTHROPIC_API_KEY` | clé API Claude |
+| `ANTHROPIC_MODEL` | facultatif, `claude-haiku-5-5` par défaut |
+| `CRON_SECRET` | une longue chaîne aléatoire (`openssl rand -hex 32`) |
+
+3. Redéploie après avoir ajouté les variables.
+
+### 5. Rappels toutes les 15 minutes (GitHub Actions)
+
+Le plan gratuit de Vercel ne lance un cron qu'une fois par jour (gardé en secours dans `vercel.json`). C'est donc GitHub Actions qui appelle `/api/reminders` toutes les 15 minutes ([`.github/workflows/reminders.yml`](.github/workflows/reminders.yml)).
+
+Dans GitHub > **Settings > Secrets and variables > Actions**, ajoute :
+- `APP_URL` : l'adresse Vercel, par exemple `https://noxi-planner.vercel.app` (sans `/` à la fin) ;
+- `CRON_SECRET` : la même valeur que sur Vercel.
+
+Lance le workflow une fois à la main (onglet Actions > Rappels Instagram > Run workflow) pour vérifier qu'il passe au vert. GitHub peut décaler les crons de quelques minutes, c'est normal.
+
+### 6. Sur le téléphone
+
+- **Android (Chrome)** : ouvre l'appli, menu ⋮ > « Installer l'application ».
+- **iPhone (Safari, iOS 16.4 ou plus)** : bouton Partager > « Sur l'écran d'accueil ». Ouvre ensuite l'appli **depuis l'icône** : sur iPhone, les notifications ne marchent que comme ça.
+
+Puis **Réglages > Activer les rappels**, accepte les notifications, et appuie sur « Envoyer un test ».
+
+## Développement
+
+```bash
+npm install
+cp .env.example .env.local   # remplis les VITE_* pour te connecter à Supabase
+npm run dev                   # l'interface ; les fonctions /api tournent avec `vercel dev`
+```
+
+## Structure
+
+```
+api/              fonctions Vercel : ai.js (IA), reminders.js (rappels), push-test.js
+public/sw.js      service worker : cache hors ligne + affichage des notifications
+src/              appli React (App, composants, accès aux données, push)
+supabase/         schéma SQL avec sécurité par ligne (RLS)
+.github/workflows rappel toutes les 15 min
+```
