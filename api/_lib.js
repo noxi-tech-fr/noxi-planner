@@ -28,8 +28,37 @@ function setupVapid() {
   vapidReady = true;
 }
 
-// Envoie une notification à tous les appareils d'un compte. Supprime les abonnements expirés.
+// Copie le rappel dans le salon Discord #noxi-planner (facultatif : DISCORD_WEBHOOK_URL).
+async function notifyDiscord(payload) {
+  const hook = process.env.DISCORD_WEBHOOK_URL;
+  if (!hook) return false;
+  const base = process.env.APP_URL || '';
+  try {
+    const r = await fetch(hook, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        username: 'Noxi · Planner',
+        embeds: [{
+          title: payload.title,
+          description: payload.body,
+          url: base ? `${base}${payload.url || '/'}` : undefined,
+          color: 0x9b2342
+        }]
+      })
+    });
+    return r.ok;
+  } catch (err) {
+    console.error('discord error', err.message);
+    return false;
+  }
+}
+
+// Envoie une notification à tous les appareils d'un compte (et sur Discord si configuré).
+// Supprime les abonnements push expirés.
 export async function notifyUser(db, userId, payload) {
+  const discord = await notifyDiscord(payload);
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return discord ? 1 : 0;
   setupVapid();
   const { data: subs, error } = await db.from('push_subscriptions').select('*').eq('user_id', userId);
   if (error) throw error;
@@ -50,7 +79,7 @@ export async function notifyUser(db, userId, payload) {
       }
     }
   }
-  return sent;
+  return sent + (discord ? 1 : 0);
 }
 
 export function readJson(req) {

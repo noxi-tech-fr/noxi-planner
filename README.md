@@ -16,7 +16,7 @@ Stack : React + Vite, Supabase (base de données + connexion), fonctions Vercel,
   - bouton « Copier légende + hashtags » ;
   - bouton « Marquer comme publié ».
 - **IA** : « Préparer le carrousel / réel avec l'IA » remplit l'accroche, les slides ou les plans, la légende et les hashtags. Deux boutons plus légers : « Améliorer la légende » et « Proposer des hashtags ».
-- **Rappels** : une notification « à préparer » (24 h avant par défaut, seulement si le post n'est pas « Prêt ») et une notification « c'est l'heure » (30 min avant). Les délais se règlent dans Réglages. Toucher la notification ouvre la fiche du post.
+- **Rappels** : une notification « à préparer » (24 h avant par défaut, seulement si le post n'est pas « Prêt ») et une notification « c'est l'heure » (30 min avant). Les délais se règlent dans Réglages. Toucher la notification ouvre la fiche du post. Si `DISCORD_WEBHOOK_URL` est rempli, chaque rappel arrive aussi dans le salon Discord.
 
 Sans configuration Supabase, l'appli démarre en **mode démo** (données dans le navigateur, pas d'IA ni de rappels). Pratique pour tester l'interface : `npm install && npm run dev`.
 
@@ -61,6 +61,8 @@ Tu préfères Claude ? Mets `ANTHROPIC_API_KEY` à la place de `GEMINI_API_KEY` 
 | `GEMINI_API_KEY` | clé API Gemini |
 | `GEMINI_MODEL` | facultatif, `gemini-flash-latest` par défaut |
 | `CRON_SECRET` | une longue chaîne aléatoire (`openssl rand -hex 32`) |
+| `DISCORD_WEBHOOK_URL` | facultatif : URL du webhook du salon Discord #noxi-planner, les rappels y sont aussi envoyés |
+| `APP_URL` | facultatif : adresse de l'appli, pour que le titre du message Discord ouvre la fiche du post |
 
 3. Redéploie après avoir ajouté les variables.
 
