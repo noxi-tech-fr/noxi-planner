@@ -42,7 +42,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST uniquement' });
   const user = await getUser(req);
   if (!user) return res.status(401).json({ error: 'Non connectée' });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'ANTHROPIC_API_KEY manquante sur Vercel' });
+  if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) {
+    return res.status(500).json({ error: 'Ajoute GEMINI_API_KEY (ou ANTHROPIC_API_KEY) dans les variables Vercel' });
+  }
 
   const { format = 'carrousel', pillar = 'projets', title = '', idea = '', caption = '', mode = 'full' } = readJson(req);
   if (!title.trim() && !idea.trim()) return res.status(400).json({ error: "Écris au moins un titre ou une idée d'abord" });
@@ -64,25 +66,47 @@ ${caption ? `Légende actuelle : ${caption}\n` : ''}
 ${task}`;
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01'
-      },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
-        max_tokens: 2000,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: prompt }]
-      })
-    });
-    const data = await r.json();
-    if (!r.ok) return res.status(502).json({ error: data?.error?.message || 'Erreur API Anthropic' });
-    const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+    const text = process.env.GEMINI_API_KEY ? await askGemini(prompt) : await askClaude(prompt);
     res.status(200).json(extractJson(text));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+}
+
+// Gemini (Google AI Studio, offre gratuite) : utilisé dès que GEMINI_API_KEY existe.
+async function askGemini(prompt) {
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.9, maxOutputTokens: 4096 }
+    })
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data?.error?.message || 'Erreur API Gemini');
+  return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+}
+
+// Claude (Anthropic), en option si tu préfères plus tard.
+async function askClaude(prompt) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': process.env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
+      max_tokens: 2000,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data?.error?.message || 'Erreur API Anthropic');
+  return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
 }

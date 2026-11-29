@@ -2,7 +2,7 @@
 
 Petite appli web installable (PWA) pour planifier mes publications Instagram **@noxi.tech_** : calendrier éditorial, banque d'idées, fiche par post (pilier, format, accroche, slides ou plans de réel, légende, hashtags), aide IA pour rédiger, et **rappels en notification sur le téléphone**.
 
-Stack : React + Vite, Supabase (base de données + connexion), fonctions Vercel, Web Push (VAPID), API Claude, GitHub Actions pour déclencher les rappels.
+Stack : React + Vite, Supabase (base de données + connexion), fonctions Vercel, Web Push (VAPID), API Gemini (ou Claude), GitHub Actions pour déclencher les rappels.
 
 ## Ce que fait l'appli
 
@@ -39,9 +39,11 @@ npm run vapid
 
 Note la clé publique et la clé privée.
 
-### 3. Clé API Claude
+### 3. Clé API Gemini (gratuite)
 
-Sur [console.anthropic.com](https://console.anthropic.com), crée une clé API. Chaque génération coûte une fraction de centime avec le modèle par défaut (`claude-haiku-5-5`).
+Sur [aistudio.google.com](https://aistudio.google.com), connecte-toi avec ton compte Google, puis **Get API key** > **Create API key**. L'offre gratuite suffit largement pour quelques posts par semaine (pas de carte bancaire). À savoir : sur l'offre gratuite, Google peut utiliser les textes envoyés pour améliorer ses modèles, donc n'y mets rien de confidentiel.
+
+Tu préfères Claude ? Mets `ANTHROPIC_API_KEY` à la place de `GEMINI_API_KEY` : l'appli bascule toute seule.
 
 ### 4. Vercel
 
@@ -56,8 +58,8 @@ Sur [console.anthropic.com](https://console.anthropic.com), crée une clé API. 
 | `VITE_VAPID_PUBLIC_KEY` et `VAPID_PUBLIC_KEY` | clé VAPID publique |
 | `VAPID_PRIVATE_KEY` | clé VAPID privée |
 | `VAPID_SUBJECT` | `mailto:` + ton adresse |
-| `ANTHROPIC_API_KEY` | clé API Claude |
-| `ANTHROPIC_MODEL` | facultatif, `claude-haiku-5-5` par défaut |
+| `GEMINI_API_KEY` | clé API Gemini |
+| `GEMINI_MODEL` | facultatif, `gemini-flash-latest` par défaut |
 | `CRON_SECRET` | une longue chaîne aléatoire (`openssl rand -hex 32`) |
 
 3. Redéploie après avoir ajouté les variables.
