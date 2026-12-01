@@ -15,6 +15,7 @@ Stack : React + Vite, Supabase (base de données + connexion), fonctions Vercel,
   - compteurs Instagram (2 200 caractères, 30 hashtags) ;
   - bouton « Copier légende + hashtags » ;
   - bouton « Marquer comme publié ».
+- **Planifier ma semaine (IA)** : sur l'accueil, le code calcule les jours libres des 7 prochains jours, le nombre de posts manquants par rapport à l'objectif, l'équilibre des piliers et les idées disponibles. Gemini choisit dans la banque d'idées, place chaque post sur un jour libre et un créneau (12 h 30 ou 18 h 30), avec un angle et une raison. Le code revérifie la réponse (idée et jour existants, pas de doublon) et tu coches ce que tu gardes avant que rien ne soit enregistré. Si l'IA ne répond pas, un plan calculé par le code prend le relais. *Le code calcule, l'IA propose, je valide.*
 - **IA** : « Préparer le carrousel / réel avec l'IA » remplit l'accroche, les slides ou les plans, la légende et les hashtags. Deux boutons plus légers : « Améliorer la légende » et « Proposer des hashtags ».
 - **Rappels** : une notification « à préparer » (24 h avant par défaut, seulement si le post n'est pas « Prêt ») et une notification « c'est l'heure » (30 min avant). Les délais se règlent dans Réglages. Toucher la notification ouvre la fiche du post. Si `DISCORD_WEBHOOK_URL` est rempli, chaque rappel arrive aussi dans le salon Discord.
 
@@ -59,7 +60,7 @@ Tu préfères Claude ? Mets `ANTHROPIC_API_KEY` à la place de `GEMINI_API_KEY` 
 | `VAPID_PRIVATE_KEY` | clé VAPID privée |
 | `VAPID_SUBJECT` | `mailto:` + ton adresse |
 | `GEMINI_API_KEY` | clé API Gemini |
-| `GEMINI_MODEL` | facultatif, `gemini-flash-latest` par défaut |
+| `GEMINI_MODEL` | facultatif, `gemini-3.8-flash` par défaut (secours automatique sur `gemini-flash-lite-latest`) |
 | `CRON_SECRET` | une longue chaîne aléatoire (`openssl rand -hex 32`) |
 | `DISCORD_WEBHOOK_URL` | facultatif : URL du webhook du salon Discord #noxi-planner, les rappels y sont aussi envoyés |
 | `APP_URL` | facultatif : adresse de l'appli, pour que le titre du message Discord ouvre la fiche du post |
@@ -94,7 +95,8 @@ npm run dev                   # l'interface ; les fonctions /api tournent avec `
 ## Structure
 
 ```
-api/              fonctions Vercel : ai.js (IA), reminders.js (rappels), push-test.js
+api/              fonctions Vercel : ai.js (rédaction IA), plan.js (planning de la semaine), reminders.js (rappels), push-test.js
+src/planner.js    calcul du planning, prompt et vérification de la réponse de l'IA (partagé avec api/plan.js)
 public/sw.js      service worker : cache hors ligne + affichage des notifications
 src/              appli React (App, composants, accès aux données, push)
 supabase/         schéma SQL avec sécurité par ligne (RLS)

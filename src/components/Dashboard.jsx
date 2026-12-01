@@ -1,9 +1,10 @@
 import React from 'react';
 import PostCard from './PostCard.jsx';
+import WeekPlanner from './WeekPlanner.jsx';
 import { PILLARS } from '../constants.js';
 import { startOfWeek, addDays, fmtDay } from '../dates.js';
 
-export default function Dashboard({ posts, settings, onOpen, onNew }) {
+export default function Dashboard({ posts, settings, onOpen, onNew, onSave, notify }) {
   const now = new Date();
   const weekStart = startOfWeek(now);
   const weekEnd = addDays(weekStart, 7);
@@ -34,6 +35,8 @@ export default function Dashboard({ posts, settings, onOpen, onNew }) {
         </div>
         {planned < goal && <button className="btn primary" onClick={() => onNew({ pillar: weakest })}>Planifier un post {PILLARS[weakest].label.toLowerCase()}</button>}
       </section>
+
+      <WeekPlanner posts={posts} settings={settings} onSave={onSave} notify={notify} />
 
       {late.length > 0 && (
         <section>

@@ -98,7 +98,7 @@ export default function App() {
       </header>
 
       <main className="content">
-        {tab === 'accueil' && <Dashboard posts={sorted} settings={settings} onOpen={setEditing} onNew={openNew} />}
+        {tab === 'accueil' && <Dashboard posts={sorted} settings={settings} onOpen={setEditing} onNew={openNew} onSave={handleSave} notify={notify} />}
         {tab === 'calendrier' && <Calendar posts={sorted} onOpen={setEditing} onNew={openNew} />}
         {tab === 'idees' && <Ideas posts={sorted} onOpen={setEditing} onNew={openNew} onSave={handleSave} notify={notify} settings={settings} />}
         {tab === 'reglages' && <Settings settings={settings} setSettings={setSettings} notify={notify} />}
