@@ -1,5 +1,6 @@
 // Aide IA : génère accroche, légende, hashtags et la structure du carrousel ou du réel.
 import { getUser, readJson } from './_lib.js';
+import { askGemini, extractJson } from './_gemini.js';
 
 const PILLARS = {
   projets: 'Projets : ce que Justine construit (sites, applis, automatisations, PWA), avec le résultat et la techno.',
@@ -31,13 +32,6 @@ function shapeFor(format) {
   return `{"hook": "première ligne de la légende", "caption": "...", "hashtags": "#..."}`;
 }
 
-function extractJson(text) {
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error("Réponse de l'IA illisible");
-  return JSON.parse(text.slice(start, end + 1));
-}
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST uniquement' });
   const user = await getUser(req);
@@ -66,28 +60,11 @@ ${caption ? `Légende actuelle : ${caption}\n` : ''}
 ${task}`;
 
   try {
-    const text = process.env.GEMINI_API_KEY ? await askGemini(prompt) : await askClaude(prompt);
+    const text = process.env.GEMINI_API_KEY ? await askGemini(SYSTEM, prompt) : await askClaude(prompt);
     res.status(200).json(extractJson(text));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
-}
-
-// Gemini (Google AI Studio, offre gratuite) : utilisé dès que GEMINI_API_KEY existe.
-async function askGemini(prompt) {
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.9, maxOutputTokens: 4096 }
-    })
-  });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data?.error?.message || 'Erreur API Gemini');
-  return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
 }
 
 // Claude (Anthropic), en option si tu préfères plus tard.

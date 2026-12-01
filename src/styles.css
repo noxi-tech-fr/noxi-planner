@@ -199,3 +199,17 @@ input[type='datetime-local'] { flex: 1; min-width: 0; }
 .login-card img { align-self: center; border-radius: 16px; }
 .login-card p { margin: 0; }
 .login-card label { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: .88rem; color: var(--muted); }
+
+/* Planifier ma semaine */
+.planner { display: flex; flex-direction: column; gap: 12px; border-color: color-mix(in srgb, var(--vin) 50%, var(--line)); }
+.planner .section-title { margin: 0; }
+.planner-intro { margin: 0; }
+.planner-summary { margin: 0; font-size: .92rem; padding: 10px 12px; border-left: 3px solid var(--cuivre); background: var(--surface-2); border-radius: 0 10px 10px 0; }
+.plan-item { --c: var(--vin); display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 12px; background: var(--surface); cursor: pointer; opacity: .6; }
+.plan-item.on { opacity: 1; background: var(--surface-2); }
+.plan-item input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; padding: 0; accent-color: var(--vin); }
+.plan-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plan-when { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--cuivre); }
+.plan-title { font-weight: 600; }
+.plan-meta { font-size: .82rem; color: var(--muted); }
+.plan-angle { font-size: .85rem; font-style: italic; color: var(--creme); opacity: .9; }
